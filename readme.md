@@ -1,6 +1,6 @@
 
 
-x<div align="center">
+<div align="center">
 
 # 🧠 Adaptive RAG · XAI · MLOps
 
@@ -17,7 +17,7 @@ x<div align="center">
 [![ChromaDB](https://img.shields.io/badge/VectorDB-ChromaDB-FF6B35?style=for-the-badge)](https://trychroma.com)
 [![W&B](https://img.shields.io/badge/Tracking-W%26B-FFBE00?style=for-the-badge&logo=weightsandbiases&logoColor=black)](https://wandb.ai)
 [![RAGAS](https://img.shields.io/badge/Eval-RAGAS-5C4EE5?style=for-the-badge)](https://docs.ragas.io)
-[![License: MIT](https://img.shields.io/badge/License-MIT-22C55E?style=for-the-badge)](LICENSE)
+
 
 <br/>
 
@@ -177,7 +177,7 @@ adaptive-rag-xai/
 ### 1. Clone and set up
 
 ```bash
-git clone https://github.com/your-username/adaptive-rag-xai.git
+git clone https://github.com/Aadithyaar22/adaptive-rag-xai.git
 cd adaptive-rag-xai
 
 python3 -m venv venv
@@ -407,8 +407,8 @@ Built by **Aadithya** — CSE (AI & ML) undergrad passionate about production ML
 
 This project demonstrates real ML engineering thinking: retrieval strategy design, explainability applied to retrieval (not just classification), automated evaluation with measurable metrics, and end-to-end MLOps — all running locally on Apple Silicon.
 
-[![LinkedIn](https://img.shields.io/badge/LinkedIn-Connect-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white)](https://linkedin.com/in/your-profile)
-[![GitHub](https://img.shields.io/badge/GitHub-Follow-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/your-username)
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-Connect-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white)](https://linkedin.com/in/aadithyaar)
+[![GitHub](https://img.shields.io/badge/GitHub-Follow-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Aadithyaar22)
 
 ---
 
