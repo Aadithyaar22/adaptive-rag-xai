@@ -1,14 +1,20 @@
 name: Deploy to HF Spaces
 
 on:
+  workflow_dispatch:
   push:
     branches: [main]
     paths:
-      - "app.py"
+      - ".github/workflows/deploy.yml"
+      - "scripts/sync-space.sh"
+      - "data/processed/documents.json"
       - "generation/**"
       - "retrieval/**"
       - "xai/**"
-      - "requirements.txt"
+
+concurrency:
+  group: adaptive-rag-hf-space
+  cancel-in-progress: false
 
 jobs:
   deploy:
@@ -18,27 +24,35 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          lfs: true
 
       - name: Push to HF Spaces
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
-          git config --global user.email "ci@github-actions.com"
-          git config --global user.name "GitHub Actions"
+          if [[ -z "$HF_TOKEN" ]]; then
+            echo "::error::HF_TOKEN is required to publish to the Space."
+            exit 1
+          fi
 
-          git clone https://Aadithyaar22:$HF_TOKEN@huggingface.co/spaces/Aadithya1122/adaptive-rag-xai hf_space
+          askpass="$RUNNER_TEMP/hf-git-askpass"
+          cat > "$askpass" <<'SCRIPT'
+          #!/usr/bin/env sh
+          case "$1" in
+            Username*) printf '%s\n' 'Aadithya1122' ;;
+            Password*) printf '%s\n' "$HF_TOKEN" ;;
+          esac
+          SCRIPT
+          chmod 700 "$askpass"
+          export GIT_ASKPASS="$askpass" GIT_TERMINAL_PROMPT=0
 
-          # Copy relevant files to space
-          cp app.py hf_space/app.py
-          cp -r retrieval/ hf_space/retrieval/
-          cp -r generation/ hf_space/generation/
-          cp -r xai/ hf_space/xai/
-          cp requirements.txt hf_space/requirements.txt
+          git clone --depth 1 https://huggingface.co/spaces/Aadithya1122/adaptive-rag-xai hf_space
+          bash scripts/sync-space.sh hf_space
 
           cd hf_space
-          git add .
-          git diff --cached --quiet || git commit -m "deploy: sync from GitHub ${{ github.sha }}"
-          git push
+          git config user.email "ci@github-actions.com"
+          git config user.name "GitHub Actions"
+          git add retrieval generation xai documents.json data/processed/documents.json
+          if ! git diff --cached --quiet; then
+            git commit -m "deploy: sync from GitHub $GITHUB_SHA"
+            git push origin HEAD
+          fi

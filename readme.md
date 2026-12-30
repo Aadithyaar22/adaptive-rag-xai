@@ -401,7 +401,7 @@ Paper Fetching      arxiv Python client
 - **Fine-tuning** — MLX-LM LoRA fine-tuning on domain-specific QA pairs is the planned next phase.
 - **XAI granularity** — current method scores whole chunks. Sentence-level attribution via BertViz attention weights is a natural next step.
 - **RAGAS judge** — swapping to GPT-4o as judge unlocks Faithfulness and Context Recall metrics fully.
-- **Deployment** — Hugging Face Spaces deployment (swapping Ollama for HF Inference API) is planned for a fully public demo.
+- **Hosted demo** — The [Hugging Face Space](https://huggingface.co/spaces/Aadithya1122/adaptive-rag-xai) uses Streamlit and Groq. GitHub Actions syncs the retrieval, generation, explanation, and corpus files into the Space.
 
 ---
 
