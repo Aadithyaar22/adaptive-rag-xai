@@ -8,12 +8,12 @@
 
 <br/>
 
-> Built on 50 real ArXiv papers · Mistral-7B · Apple Silicon · No cloud GPU needed
+> Built on 50 arXiv papers · Local retrieval · Groq-hosted generation
 
 <br/>
 
 [![Python](https://img.shields.io/badge/Python-3.11+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://python.org)
-[![Mistral](https://img.shields.io/badge/LLM-Mistral--7B-FF7000?style=for-the-badge)](https://mistral.ai)
+[![Groq](https://img.shields.io/badge/Generation-Groq-FF7000?style=for-the-badge)](https://console.groq.com/)
 [![ChromaDB](https://img.shields.io/badge/VectorDB-ChromaDB-FF6B35?style=for-the-badge)](https://trychroma.com)
 [![W&B](https://img.shields.io/badge/Tracking-W%26B-FFBE00?style=for-the-badge&logo=weightsandbiases&logoColor=black)](https://wandb.ai)
 [![RAGAS](https://img.shields.io/badge/Eval-RAGAS-5C4EE5?style=for-the-badge)](https://docs.ragas.io)
@@ -99,8 +99,8 @@ Every run is graded automatically with real eval metrics — no manual checking.
                    └──────────┬──────────┘
                               │
                    ┌──────────▼──────────┐
-                   │   Mistral-7B via    │  ← streams grounded answer
-                   │      Ollama         │
+                   │     Llama 3.1      │  ← streams grounded answer
+                   │      via Groq       │
                    └──────────┬──────────┘
                               │
                    ┌──────────▼──────────┐
@@ -137,7 +137,7 @@ adaptive-rag-xai/
 │   └── vectorstore.py       # Embeds all chunks into ChromaDB
 │
 ├── 📂 generation/
-│   └── generator.py         # Ollama streaming generation with system prompt
+│   └── generator.py         # Groq streaming generation with system prompt
 │
 ├── 📂 xai/
 │   └── chunk_explainer.py   # Ablation-based SHAP-style chunk attribution
@@ -166,7 +166,8 @@ adaptive-rag-xai/
 | Requirement | Version | Install |
 |---|---|---|
 | Python | 3.11+ | [python.org](https://python.org) |
-| Ollama | Latest | [ollama.ai](https://ollama.ai) |
+| Groq API key | Required for answers and explanations | [Groq Console](https://console.groq.com/keys) |
+| Ollama | Used for the RAGAS evaluation | [Ollama](https://ollama.com/) |
 | macOS Apple Silicon | M1/M2/M3/M4 | Required for MLX |
 | RAM | 16GB minimum, 24GB recommended | — |
 
@@ -185,13 +186,14 @@ source venv/bin/activate        # Windows: venv\Scripts\activate
 
 pip install --upgrade pip
 pip install -r requirements.txt
+pip install groq
 ```
 
 ---
 
-### 2. Start Ollama and pull the model
+### 2. Start Ollama for evaluation
 
-Open a **separate terminal tab** and keep it running:
+Skip this step for the CLI and browser demo. For the RAGAS evaluation, install `langchain-ollama` with pip, then open a **separate terminal tab** and keep Ollama running:
 
 ```bash
 ollama serve
@@ -213,9 +215,10 @@ ollama pull mistral
 cp .env.example .env
 ```
 
-Fill in `.env`:
+Fill in `.env`. The CLI and demo use Groq for answer generation and chunk scoring. Retrieved text and the query are sent to Groq. The Ollama settings apply to the evaluator:
 
 ```env
+GROQ_API_KEY=your_groq_api_key
 OLLAMA_BASE_URL=http://localhost:11434
 OLLAMA_MODEL=mistral
 HF_TOKEN=your_huggingface_token      # huggingface.co/settings/tokens (free)
@@ -230,11 +233,11 @@ WANDB_API_KEY=your_wandb_key         # wandb.ai/authorize (free, optional)
 python verify.py
 ```
 
-Every dependency, Ollama, and Apple MPS (Metal GPU) get checked in one shot:
+Check the scientific dependencies and Apple MPS (Metal GPU). The script also checks for local Ollama for the evaluator. Verify the Groq SDK separately with `python -c 'from groq import Groq'`:
 
 ![Verify output showing all green checkmarks, Ollama running, MPS active](screenshots/01_verify.png)
 
-> All 16 packages green, Ollama server running, and MPS (Metal GPU acceleration) confirmed active on Apple Silicon. If anything is red, `pip install -r requirements.txt` fixes it.
+> The screenshot shows a prior Apple Silicon setup with evaluation dependencies and Ollama enabled.
 
 ---
 
@@ -280,14 +283,14 @@ python pipeline.py
 
 ![Pipeline output for complex RLHF query showing hybrid strategy, detailed answer, and XAI ranking](screenshots/05_pipeline_complex.png)
 
-> Query *"Explain the role of KL divergence in RLHF training"* gets classified as `complex` and routes to dense + BM25 hybrid (70/30). Mistral streams a technically accurate, cited answer. The XAI layer ranks all 5 chunks — the top contributor (33.3%) is from *"Iterative Preference Learning for RLHF under KL-Constraint"* — exactly the right paper.
+> Query *"Explain the role of KL divergence in RLHF training"* gets classified as `complex` and routes to dense + BM25 hybrid (70/30). This earlier run used Mistral to stream a cited answer. The XAI layer ranks all 5 chunks — the top contributor (33.3%) is from *"Iterative Preference Learning for RLHF under KL-Constraint"* — exactly the right paper.
 
 ---
 
 ### 7. Launch the Gradio UI
 
 ```bash
-python demo/app.py
+python -m demo.app
 ```
 
 Open `http://127.0.0.1:7860` in your browser:
@@ -338,7 +341,7 @@ source venv/bin/activate
 
 # Then pick what you need
 python pipeline.py      # ask questions via terminal
-python demo/app.py      # launch browser UI
+python -m demo.app      # launch browser UI
 python evaluate.py      # run RAGAS + log to W&B
 ```
 
@@ -350,7 +353,8 @@ The knowledge base is already on disk — no rebuilding needed.
 
 | Error | Cause | Fix |
 |---|---|---|
-| `Connection refused` | Ollama not running | Run `ollama serve` in a separate tab |
+| `Connection refused` during evaluation | Ollama is stopped | Run `ollama serve` in a separate tab |
+| Groq credentials error | Missing or invalid `GROQ_API_KEY` | Add a valid key to `.env` |
 | `No module named 'retrieval'` | Wrong directory or venv inactive | `cd adaptive-rag-xai && source venv/bin/activate` |
 | `WANDB_API_KEY invalid` | Placeholder in .env | Run `wandb login` and paste real key |
 | `Collection not found` | ChromaDB not yet built | Run `python retrieval/vectorstore.py` |
@@ -375,14 +379,14 @@ The knowledge base is already on disk — no rebuilding needed.
 ## 🧰 Full tech stack
 
 ```
-LLM Inference       Ollama · Mistral-7B (full 16-bit on Apple Silicon)
+LLM Inference       Groq · Llama 3.1 8B Instant
 Fine-tuning         MLX-LM LoRA (Apple Metal native, no CUDA)
 Vector Store        ChromaDB (persistent local)
 Embeddings          BAAI/bge-small-en-v1.5 (sentence-transformers)
 Keyword Search      BM25 (rank-bm25)
 Orchestration       LangChain · LangChain-Community
 XAI                 SHAP · custom ablation scorer · BertViz
-Evaluation          RAGAS · Evidently AI
+Evaluation          RAGAS · Ollama/Mistral · Evidently AI
 Experiment Track    Weights & Biases · MLflow
 Demo UI             Gradio
 PDF Parsing         PyMuPDF
