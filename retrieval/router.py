@@ -48,14 +48,25 @@ def normalize_scores(results: list[dict]) -> list[dict]:
     return results
 
 
-def deduplicate(results: list[dict]) -> list[dict]:
-    seen = set()
-    unique = []
-    for r in results:
-        if r["chunk_id"] not in seen:
-            seen.add(r["chunk_id"])
-            unique.append(r)
-    return unique
+def merge_weighted_scores(dense_results: list[dict], bm25_results: list[dict]) -> list[dict]:
+    combined = {}
+    for results, weight in ((dense_results, 0.7), (bm25_results, 0.3)):
+        seen = set()
+        for result in results:
+            chunk_id = result["chunk_id"]
+            if chunk_id in seen:
+                continue
+            seen.add(chunk_id)
+
+            weighted_score = result["score_normalized"] * weight
+            if chunk_id in combined:
+                combined[chunk_id]["score"] += weighted_score
+            else:
+                combined[chunk_id] = {**result, "score": weighted_score}
+
+    for chunk in combined.values():
+        chunk["score"] = round(chunk["score"], 4)
+    return list(combined.values())
 
 
 class QueryRouter:
@@ -80,13 +91,7 @@ class QueryRouter:
                 self.bm25.retrieve(query, top_k=top_k // 2)
             )
 
-            # weight: 70% dense, 30% BM25
-            for r in dense_results:
-                r["score"] = round(r["score_normalized"] * 0.7, 4)
-            for r in bm25_results:
-                r["score"] = round(r["score_normalized"] * 0.3, 4)
-
-            combined = deduplicate(dense_results + bm25_results)
+            combined = merge_weighted_scores(dense_results, bm25_results)
             results = sorted(combined, key=lambda x: x["score"], reverse=True)[:top_k]
             strategy = "Dense + BM25 hybrid (70/30)"
 
