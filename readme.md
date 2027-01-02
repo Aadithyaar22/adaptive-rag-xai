@@ -54,6 +54,10 @@ The system classifies your query before searching:
 | Simple / definitional | BM25 keyword search | *"What is RAG?"* |
 | Complex / conceptual | Dense + BM25 hybrid (70/30) | *"How does KL divergence prevent policy drift in RLHF?"* |
 
+For a complex query with `top_k=1`, the router requests one candidate from each retriever before ranking. If dense retrieval returns no matches, the keyword candidate can still fill that slot.
+
+Run the offline ranking and Space sync tests from the project root with `python -m unittest discover -s tests -v` after installing the retrieval dependencies.
+
 **🔬 2. XAI — Explainable chunk attribution**
 
 Most people apply SHAP to classifiers. This project applies **SHAP-style ablation scoring to retrieval** — showing which source chunk was responsible for what percentage of the final answer.
@@ -289,15 +293,15 @@ python pipeline.py
 
 ### 7. Launch the Gradio UI
 
+From the repository root, start the interface on loopback without a public Gradio link.
+
 ```bash
-python -m demo.app
+python -c 'from demo.app import demo; demo.launch(share=False, server_name="127.0.0.1")'
 ```
 
-Open `http://127.0.0.1:7860` in your browser:
+Open the local URL printed by Gradio. Enter a question and choose the number of chunks. The results include the answer, retrieved sources, contribution ranking and routing details.
 
-![Gradio UI showing full interface with question input, answer panel, retrieved sources, and XAI contribution ranking](screenshots/06_gradio_ui.png)
-
-> The UI shows four panels: the question input with chunk count slider, pipeline metadata (query type, strategy, XAI method), the generated answer with citations, retrieved sources with similarity scores, and the XAI chunk contribution ranking. Everything visible in one screen.
+Running `python -m demo.app` requests a public link because the module entry point sets `share=True`. Use the command above for a private interface. Model requests can still use your configured provider.
 
 ---
 
@@ -341,7 +345,7 @@ source venv/bin/activate
 
 # Then pick what you need
 python pipeline.py      # ask questions via terminal
-python -m demo.app      # launch browser UI
+python -c 'from demo.app import demo; demo.launch(share=False, server_name="127.0.0.1")'
 python evaluate.py      # run RAGAS + log to W&B
 ```
 

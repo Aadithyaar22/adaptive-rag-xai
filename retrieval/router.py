@@ -87,8 +87,10 @@ class QueryRouter:
             dense_results = normalize_scores(
                 self.dense.retrieve(query, top_k=top_k)
             )
+            # Keep a keyword candidate even when the caller wants just one result.
+            keyword_limit = 1 if top_k == 1 else top_k // 2
             bm25_results = normalize_scores(
-                self.bm25.retrieve(query, top_k=top_k // 2)
+                self.bm25.retrieve(query, top_k=keyword_limit)
             )
 
             combined = merge_weighted_scores(dense_results, bm25_results)
