@@ -65,6 +65,17 @@ class QueryRouterRankingTests(unittest.TestCase):
 
         self.assertEqual(results, [{"chunk_id": "keyword-only", "score": 0.3, "score_normalized": 1.0}])
 
+    def test_single_hybrid_result_can_come_from_keywords_alone(self):
+        self.dense.retrieve.return_value = []
+        keywords = [{"chunk_id": "keyword-only", "score": 5.0}]
+        self.bm25.retrieve.side_effect = lambda query, top_k: keywords[:top_k]
+
+        output = self.router.retrieve("compare both retrievers", top_k=1)
+
+        self.assertEqual([r["chunk_id"] for r in output["results"]], ["keyword-only"])
+        self.assertEqual(output["results"][0]["score"], 0.3)
+        self.bm25.retrieve.assert_called_once_with(output["query"], top_k=1)
+
     def test_simple_query_keeps_raw_keyword_scores(self):
         keyword_results = [{"chunk_id": "keyword-only", "score": 5.0}]
         self.bm25.retrieve.return_value = keyword_results
