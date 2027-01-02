@@ -31,6 +31,7 @@ mlflow
 fastapi
 uvicorn
 gradio
+pillow>=13.1.0
 
 # Utils
 setuptools>=84.1.0
