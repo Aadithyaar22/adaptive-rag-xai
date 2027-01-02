@@ -14,7 +14,7 @@
 
 [![Python](https://img.shields.io/badge/Python-3.11+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://python.org)
 [![Groq](https://img.shields.io/badge/Generation-Groq-FF7000?style=for-the-badge)](https://console.groq.com/)
-[![ChromaDB](https://img.shields.io/badge/VectorDB-ChromaDB-FF6B35?style=for-the-badge)](https://trychroma.com)
+[![SQLite](https://img.shields.io/badge/Vector%20Store-SQLite-FF6B35?style=for-the-badge)](https://sqlite.org/)
 [![W&B](https://img.shields.io/badge/Tracking-W%26B-FFBE00?style=for-the-badge&logo=weightsandbiases&logoColor=black)](https://wandb.ai)
 [![RAGAS](https://img.shields.io/badge/Eval-RAGAS-5C4EE5?style=for-the-badge)](https://docs.ragas.io)
 
@@ -93,7 +93,7 @@ Every run is graded automatically with real eval metrics — no manual checking.
                ▼                                     ▼
      ┌─────────────────┐                  ┌──────────────────┐
      │   BM25 Search   │                  │  Dense Retrieval  │
-     │ (keyword match) │                  │  BGE + ChromaDB  │
+     │ (keyword match) │                  │  BGE + SQLite   │
      └────────┬────────┘                  └────────┬─────────┘
                │                                    │
                └──────────────┬─────────────────────┘
@@ -129,16 +129,17 @@ adaptive-rag-xai/
 ├── 📂 data/
 │   ├── raw/                 # Downloaded ArXiv PDFs (auto-generated)
 │   ├── processed/           # Chunked documents as JSON
-│   └── chroma/              # Persistent ChromaDB vector store
+│   ├── chroma/              # Preserved legacy Chroma data
+│   └── vector_index.sqlite3 # Local cosine vector index
 │
 ├── 📂 ingestion/
 │   └── fetch_papers.py      # Downloads 50 ArXiv PDFs, parses + chunks them
 │
 ├── 📂 retrieval/
 │   ├── bm25_retriever.py    # BM25 keyword search
-│   ├── dense_retriever.py   # BGE embeddings + ChromaDB semantic search
+│   ├── dense_retriever.py   # BGE embeddings + exact cosine search
 │   ├── router.py            # Query classifier + hybrid score merger
-│   └── vectorstore.py       # Embeds all chunks into ChromaDB
+│   └── vectorstore.py       # Builds the SQLite vector index
 │
 ├── 📂 generation/
 │   └── generator.py         # Groq streaming generation with system prompt
@@ -257,13 +258,19 @@ Downloads 50 real ArXiv PDFs across RAG, RLHF, XAI, transformers, and fine-tunin
 
 > 50 papers fetched, 1,206 chunks saved to `data/processed/documents.json`. Some papers may fail to download due to ArXiv rate limiting — that's normal and expected.
 
-Then embed all chunks into ChromaDB:
+The checked-in SQLite index already contains the existing 1,325 chunks and their original embeddings. If you regenerate the corpus, rebuild the index:
 
 ```bash
-python retrieval/vectorstore.py
+python -m retrieval.vectorstore
 ```
 
-![Vectorstore output showing 1206 chunks embedded with BGE model and stored to ChromaDB](screenshots/03_vectorstore.png)
+To migrate a custom legacy collection, stop any writers and use a separate temporary environment with the Chroma version that can read the source. Only migrate a trusted local directory. Chroma is not needed to run Adaptive RAG.
+
+```bash
+python -m scripts.migrate_chroma path/to/legacy/chroma --destination path/to/migrated.sqlite3
+```
+
+The command opens a copy of the legacy directory and refuses to overwrite an existing destination. After validating the migrated file, back up your active index and place the new file at `data/vector_index.sqlite3`. Keep matching processed documents for BM25. The SQLite backend uses exact cosine similarity, so the order can differ from the old approximate index.
 
 > 1,206 chunks embedded using `BAAI/bge-small-en-v1.5` in 33 seconds on M4 Metal. The `UNEXPECTED: embeddings.position_ids` warning is harmless — just an architecture key mismatch, safe to ignore.
 
@@ -361,7 +368,7 @@ The knowledge base is already on disk — no rebuilding needed.
 | Groq credentials error | Missing or invalid `GROQ_API_KEY` | Add a valid key to `.env` |
 | `No module named 'retrieval'` | Wrong directory or venv inactive | `cd adaptive-rag-xai && source venv/bin/activate` |
 | `WANDB_API_KEY invalid` | Placeholder in .env | Run `wandb login` and paste real key |
-| `Collection not found` | ChromaDB not yet built | Run `python retrieval/vectorstore.py` |
+| Missing vector index | The SQLite index is absent | Run `python -m retrieval.vectorstore` |
 | `ModuleNotFoundError` | Dependency missing | Run `pip install -r requirements.txt` |
 | First response slow | Model cold start | Wait ~10s — subsequent responses are faster |
 
@@ -385,7 +392,7 @@ The knowledge base is already on disk — no rebuilding needed.
 ```
 LLM Inference       Groq · Llama 3.1 8B Instant
 Fine-tuning         MLX-LM LoRA (Apple Metal native, no CUDA)
-Vector Store        ChromaDB (persistent local)
+Vector Store        SQLite + NumPy (persistent local)
 Embeddings          BAAI/bge-small-en-v1.5 (sentence-transformers)
 Keyword Search      BM25 (rank-bm25)
 Orchestration       LangChain · LangChain-Community

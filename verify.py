@@ -3,7 +3,7 @@ print("=== Checking all dependencies ===\n")
 
 checks = {
     "langchain": "langchain",
-    "chromadb": "chromadb",
+    "numpy": "numpy",
     "sentence-transformers": "sentence_transformers",
     "rank-bm25": "rank_bm25",
     "arxiv": "arxiv",
