@@ -11,8 +11,9 @@ pymupdf
 
 # LLM + fine-tuning
 mlx-lm
+mlx>=0.29.4; platform_system == "Darwin" and platform_machine == "arm64"
 transformers
-torch
+torch>=2.13.0
 
 # XAI
 shap
@@ -32,6 +33,7 @@ uvicorn
 gradio
 
 # Utils
+setuptools>=84.1.0
 python-dotenv
 tqdm
 huggingface-hub

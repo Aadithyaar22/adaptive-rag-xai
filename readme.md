@@ -172,7 +172,7 @@ adaptive-rag-xai/
 | Python | 3.11+ | [python.org](https://python.org) |
 | Groq API key | Required for answers and explanations | [Groq Console](https://console.groq.com/keys) |
 | Ollama | Used for the RAGAS evaluation | [Ollama](https://ollama.com/) |
-| macOS Apple Silicon | M1/M2/M3/M4 | Required for MLX |
+| macOS Apple Silicon | macOS 14+ on M1 or newer | Required for MLX and patched PyTorch wheels |
 | RAM | 16GB minimum, 24GB recommended | — |
 
 > **Windows / Linux users:** Replace `mlx-lm` with `bitsandbytes` + `unsloth` in `requirements.txt`. Everything else is identical.
