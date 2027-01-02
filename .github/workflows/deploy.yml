@@ -7,6 +7,8 @@ on:
     paths:
       - ".github/workflows/deploy.yml"
       - "scripts/sync-space.sh"
+      - "scripts/migrate_space_app.py"
+      - "data/vector_index.sqlite3"
       - "data/processed/documents.json"
       - "generation/**"
       - "retrieval/**"
@@ -51,7 +53,8 @@ jobs:
           cd hf_space
           git config user.email "ci@github-actions.com"
           git config user.name "GitHub Actions"
-          git add retrieval generation xai documents.json data/processed/documents.json
+          git add app.py requirements.txt retrieval generation xai documents.json \
+            data/processed/documents.json data/vector_index.sqlite3
           if ! git diff --cached --quiet; then
             git commit -m "deploy: sync from GitHub $GITHUB_SHA"
             git push origin HEAD
